@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>英単語カード</title>
+<meta name="theme-color" content="#2457c5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="英単語カード">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <h1>英単語カード</h1>
+  <div class="counts">
+    <div><b id="nReview">0</b><span>復習</span></div>
+    <div><b id="nNew">0</b><span>新しい単語</span></div>
+    <div><b id="nAll">0</b><span>全部の単語</span></div>
+  </div>
+  <button id="start" class="main">はじめる</button>
+  <p id="msg" role="status"></p>
+  <label id="autoRow"><input type="checkbox" id="auto"> めくったときに自動で読み上げる</label>
+  <section>
+    <h2>データ</h2>
+    <button id="csvBtn">単語のCSVを読み込む</button>
+    <button id="exportBtn">学習記録を書き出す</button>
+    <button id="importBtn">学習記録を読み込む</button>
+    <input type="file" id="csvFile" aria-label="CSVファイル" hidden>
+    <input type="file" id="jsonFile" aria-label="記録ファイル" hidden>
+  </section>
+  <p id="offline" class="small">オフラインの準備中…</p>
+</main>
+
+<main id="study" hidden>
+  <div class="bar"><button id="quit">← 終わる</button><span id="left"></span></div>
+  <div id="card">
+    <div id="cat" class="small"></div>
+    <div id="term" lang="en"></div>
+    <button id="speak" aria-label="発音を聞く">🔊</button>
+    <div id="back" hidden>
+      <div id="meaning"></div>
+      <div id="cue" lang="en"></div>
+      <div id="notes"></div>
+    </div>
+  </div>
+  <button id="flip" class="main">めくる</button>
+  <div id="grades" hidden>
+    <button data-g="0">もう一回<small></small></button>
+    <button data-g="1">難しい<small></small></button>
+    <button data-g="2">できた<small></small></button>
+    <button data-g="3">簡単<small></small></button>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <p id="dlgText"></p>
+  <div class="row"><button id="dlgNo">やめる</button><button id="dlgYes" class="main">読み込む</button></div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
