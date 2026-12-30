@@ -1,6 +1,6 @@
 /* 答えの上に、落ち着いた色のシートを重ねた単語帳。 */
-:root{color-scheme:light dark;--desk:#e6eeea;--ink:#16302a;--soft:#50675f;--paper:#fff;--line:#c3d1cb;--pen:#17614b;--on-pen:#fff;--mid:#7fb8a2;--sheet:#c5d6ce;--note:#d6e6df}
-@media(prefers-color-scheme:dark){:root{--desk:#10201b;--ink:#e7f1ed;--soft:#a3b9b1;--paper:#1c322b;--line:#3b564d;--pen:#8fd3b9;--on-pen:#0d2119;--mid:#4d8a74;--sheet:#2b463d;--note:#213b33}}
+:root{color-scheme:light dark;--desk:#e6eeea;--ink:#16302a;--soft:#50675f;--paper:#fff;--line:#c3d1cb;--pen:#17614b;--on-pen:#fff;--mid:#7fb8a2;--sheet:#c5d6ce;--note:#d6e6df;--key:#1a55a8}
+@media(prefers-color-scheme:dark){:root{--desk:#10201b;--ink:#e7f1ed;--soft:#a3b9b1;--paper:#1c322b;--line:#3b564d;--pen:#8fd3b9;--on-pen:#0d2119;--mid:#4d8a74;--sheet:#2b463d;--note:#213b33;--key:#93c6ff}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -54,13 +54,17 @@ nav{display:flex;gap:10px;margin-top:auto}nav button{flex:1;padding:10px 6px}
 #back{--k:1;height:100%;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:calc(12px*var(--k));visibility:hidden}
 #back>*{flex:none}
 #card.open #back{visibility:visible}
-#meaning{font-size:calc(21px*var(--k));font-weight:600;line-height:1.5}
+#meaning{font-size:calc(19px*var(--k));font-weight:600;line-height:1.45}
 #uses{display:grid;gap:12px}
 #uses:empty{display:none}
 .use{display:flex;align-items:center;gap:12px;justify-content:space-between}
 .use [lang=en]{font-size:calc(18px*var(--k));line-height:1.45}
 #sheet .use [lang=en]{font-size:20px}
-mark{background:none;color:var(--pen);font-weight:700}
+mark{background:none;color:var(--key);font-weight:700}
+#hint{font-size:calc(15px*var(--k));line-height:1.55;margin-top:calc(-6px*var(--k))}
+#usage h2:first-child{margin-top:0}
+#phrase{background:var(--note);border-radius:10px;padding:calc(8px*var(--k)) 12px}
+#phrase [lang=en]{font-size:calc(17px*var(--k));font-weight:600;line-height:1.4}
 #usage{border-top:1px solid var(--line);padding-top:calc(12px*var(--k));font-size:calc(15px*var(--k));line-height:1.6}
 #usage h2{font-size:calc(13px*var(--k));color:var(--pen);margin-top:calc(10px*var(--k))}
 #usage ul{list-style:none;display:grid;gap:2px}
@@ -77,6 +81,12 @@ mark{background:none;color:var(--pen);font-weight:700}
 #grades button{min-height:64px;padding:6px 0;font-size:15px;line-height:1.4;white-space:nowrap}
 #grades small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 @media(max-width:350px){#grades button{font-size:14px}}
+@media(max-height:700px){
+  #phrase:not([hidden]){display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;padding-block:calc(6px*var(--k))}
+  #back{gap:calc(9px*var(--k))}
+  #usage{padding-top:calc(8px*var(--k));line-height:1.5}
+  #usage h2:not(:first-child){margin-top:calc(6px*var(--k))}
+}
 @media(max-height:620px){
   #front{padding:8px 14px}
   #back{padding:10px 14px}

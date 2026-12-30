@@ -93,7 +93,8 @@ function parseCSV(text) {
 const COLS = { index: 'index', rank: 'rank', priority: 'priority', category: 'category', status: 'status',
   term: 'term', '単語': 'term', '英語': 'term', 'meaning (jp)': 'meaning', meaning: 'meaning', '意味': 'meaning',
   'cue / collocation': 'cue', cue: 'cue', notes: 'notes', 'メモ': 'notes',
-  example: 'example', '例文': 'example', 'example (jp)': 'exampleJp', '例文の訳': 'exampleJp', usage: 'usage', '使う場面': 'usage' };
+  example: 'example', '例文': 'example', 'example (jp)': 'exampleJp', '例文の訳': 'exampleJp', usage: 'usage', '使う場面': 'usage',
+  phrase: 'phrase', color: 'color' };
 
 function csvToCards(text) {
   const rows = parseCSV(text);
@@ -127,8 +128,8 @@ function mergeCards(old, incoming) {
     const prev = map.get(c.key) || samples.get(c.key);
     map.has(c.key) ? updated++ : added++;
     const { ivl, ease, due, first, log } = prev || fresh();
-    const { example, exampleJp, usage } = prev || {};   // 例文の列がない表を入れても、前の例文は残す
-    map.set(c.key, { ...(prev && !prev.sample && { example, exampleJp, usage }), ...c, ivl, ease, due, first, log });
+    const { example, exampleJp, usage, phrase, color } = prev || {};   // 例文の列がない表を入れても、前の例文は残す
+    map.set(c.key, { ...(prev && !prev.sample && { example, exampleJp, usage, phrase, color }), ...c, ivl, ease, due, first, log });
   }
   return { cards: [...map.values()], added, updated };
 }
@@ -292,7 +293,7 @@ function showCard(again) {
   $('undo').disabled = !past.length;
   $('cat').textContent = cur.category || '';
   $('term').textContent = cur.term;
-  for (const k of ['meaning', 'uses', 'usage', 'notes']) $(k).textContent = '';   // 答えはめくるまで画面に置かない
+  for (const k of ['meaning', 'hint', 'phrase', 'uses', 'usage', 'notes']) $(k).textContent = '';   // 答えはめくるまで画面に置かない
   $('grades').hidden = true; $('flip').hidden = false;
   $('front').scrollTop = $('back').scrollTop = 0;
   shownAt = performance.now();
@@ -311,11 +312,34 @@ function marked(text, term) {
   else p.append(text.slice(0, m.index), el('mark', m[0]), text.slice(m.index + m[0].length));
   return p;
 }
+// Color 列の「英語＝訳」で決めた部分に色を付ける。離れた部分は「 / 」で区切る。決めた部分が文にないときは null
+function painted(text, parts, lang) {
+  const p = el('p'); p.lang = lang;
+  let at = 0;
+  for (const s of parts ? parts.split(' / ') : []) {
+    const i = text.indexOf(s, at);
+    if (!s || i < 0) return null;
+    p.append(text.slice(at, i), el('mark', s)); at = i + s.length;
+  }
+  if (!at) return null;
+  p.append(text.slice(at));
+  return p;
+}
+const colorOf = (c, n) => (String(c.color || '').split('\n')[n] || '').split('＝');   // 1行目はフレーズ、2行目からは例文
+function pair(en, jp, [ce, cj], term) {   // 英文と訳。訳がなければ英文だけ
+  const out = [painted(en, ce, 'en') || marked(en, term)];
+  if (jp) { const j = painted(jp, cj, 'ja') || el('p', jp); j.className = 'jp'; out.push(j); }
+  return out;
+}
+function drawPhrase(c) {
+  const [en, jp] = String(c.phrase || '').split('＝');
+  $('phrase').replaceChildren(...(en ? pair(en, jp, colorOf(c, 0), c.term) : [])); $('phrase').hidden = !en;
+}
 // 例文と訳の組。1つのセルに改行で並べ、訳も同じ順に書く
 function examples(c) {
   const lines = v => String(v || '').split('\n').map(s => s.trim());
-  const jp = lines(c.exampleJp), ex = lines(c.example).map((en, i) => ({ en, jp: jp[i] || '' })).filter(e => e.en);
-  return ex.length ? ex : lines(c.cue).filter(Boolean).map(en => ({ en, jp: '' }));   // 例文がまだない単語は、短い言い回しを出す
+  const jp = lines(c.exampleJp), ex = lines(c.example).map((en, i) => ({ en, jp: jp[i] || '', color: colorOf(c, i + 1) })).filter(e => e.en);
+  return ex.length ? ex : lines(c.cue).filter(Boolean).map(en => ({ en, jp: '', color: [] }));   // 例文がまだない単語は、短い言い回しを出す
 }
 let example = null;
 function pickExample(c) {   // 前回と違う例文をランダムに選ぶ。c.seen は前回の例文
@@ -328,13 +352,12 @@ function drawExample(id, withJp) {
   const e = example, row = el('div', '', 'use'), words = el('div'), b = $('speak').cloneNode(true);
   b.removeAttribute('id'); b.setAttribute('aria-label', '例文を聞く');
   b.onclick = ev => { ev.stopPropagation(); speak(e.en); };
-  words.append(marked(e.en, cur.term));
-  if (withJp && e.jp) words.append(el('p', e.jp, 'jp'));
+  words.append(...pair(e.en, withJp && e.jp, e.color, cur.term));
   row.append(words, b); $(id).append(row);
 }
-// 使い方の説明。「似た言葉：」のように「：」で終わる行は見出し、その下の行は箇条書きにする
+// 使い方の説明。最初の見出しより前の文は、意味のすぐ下（hint）に出す。「似た言葉：」のように「：」で終わる行は見出し、その下の行は箇条書きにする
 function drawUsage(text) {
-  const out = []; let list = null;
+  const out = [], hint = []; let list = null;
   for (const line of String(text || '').split('\n').map(s => s.trim()).filter(Boolean)) {
     const m = /^([^：。、]{1,10})：(.*)$/.exec(line);
     if (m) { list = el('ul'); out.push(el('h2', m[1]), list); if (m[2]) list.append(el('li', m[2])); }
@@ -342,18 +365,19 @@ function drawUsage(text) {
       const li = el('li'), w = /^([^＝]{1,40})＝(.+)$/.exec(line);
       if (w) li.append(el('b', w[1]), el('span', w[2])); else li.textContent = line;
       list.append(li);
-    } else out.push(el('p', line));
+    } else hint.push(el('p', line));
   }
+  $('hint').replaceChildren(...hint); $('hint').hidden = !hint.length;
   $('usage').replaceChildren(...out); $('usage').hidden = !out.length;
 }
 function fitBack() {   // 1画面に入らないときは、読める大きさの範囲で文字を小さくする
   const b = $('back');
-  for (let k = 1; k >= .8; k -= .04) { b.style.setProperty('--k', k); if (b.scrollHeight <= b.clientHeight) return; }
+  for (let k = 1; k > .79; k -= .04) { b.style.setProperty('--k', k); if (b.scrollHeight <= b.clientHeight) return; }
 }
 function flip() {
   if (!cur || !visible('study') || $('card').classList.contains('open') || performance.now() - shownAt < TOO_FAST) return;
   for (const k of ['meaning', 'notes']) { $(k).textContent = cur[k] || ''; $(k).hidden = !cur[k]; }
-  drawExample('uses', true); drawUsage(cur.usage);
+  drawPhrase(cur); drawExample('uses', true); drawUsage(cur.usage);
   $('card').classList.add('open');
   const now = cur, n = past.length;   // 動きが止まる環境でもシートが残らないよう、必ず外す
   setTimeout(() => { if (cur === now && past.length === n && $('card').classList.contains('open')) $('sheet').hidden = true; }, 240);
@@ -410,7 +434,7 @@ function drawList() {
     const d = el('details'), s = el('summary');
     s.append(el('b', c.term), el('span', c.meaning, 'sub'));
     const when = c.first === null ? 'まだ出ていません' : `次の復習：${dueText(c.due)}（これまで${c.log.length}回）`;
-    d.append(s, el('div', [...examples(c).map(e => e.jp ? e.en + '\n' + e.jp : e.en), c.usage, c.notes, when].filter(Boolean).join('\n\n'), 'more'));
+    d.append(s, el('div', [String(c.phrase || '').replace('＝', '\n'), ...examples(c).map(e => e.jp ? e.en + '\n' + e.jp : e.en), c.usage, c.notes, when].filter(Boolean).join('\n\n'), 'more'));
     return d;
   }));
 }
