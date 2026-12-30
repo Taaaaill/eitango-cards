@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>英単語カード</title>
-<meta name="theme-color" content="#2457c5">
+<meta name="theme-color" content="#e6eeea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10201b" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="英単語カード">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,51 +15,124 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="home">
+
+<main id="home" class="page" hidden>
   <h1>英単語カード</h1>
-  <div class="counts">
-    <div><b id="nReview">0</b><span>復習</span></div>
-    <div><b id="nNew">0</b><span>新しい単語</span></div>
-    <div><b id="nAll">0</b><span>全部の単語</span></div>
-  </div>
-  <button id="start" class="main">はじめる</button>
-  <p id="msg" role="status"></p>
-  <label id="autoRow"><input type="checkbox" id="auto"> めくったときに自動で読み上げる</label>
-  <section>
-    <h2>データ</h2>
-    <button id="csvBtn">単語のCSVを読み込む</button>
-    <button id="exportBtn">学習記録を書き出す</button>
-    <button id="importBtn">学習記録を読み込む</button>
-    <input type="file" id="csvFile" aria-label="CSVファイル" hidden>
-    <input type="file" id="jsonFile" aria-label="記録ファイル" hidden>
+  <p id="memoryOnly" class="note" hidden>お試し版です。記録は残りません。</p>
+  <p id="installHint" class="note" hidden>共有ボタンから「ホーム画面に追加」して使ってください。Safariとは記録が別になります。</p>
+
+  <section class="today">
+    <p id="todayCount"></p>
+    <p id="todayDetail" class="sub"></p>
+    <button id="start" class="main">はじめる</button>
+    <button id="more" hidden></button>
   </section>
-  <p id="offline" class="small">オフラインの準備中…</p>
+  <p id="msg" role="status"></p>
+
+  <section id="sampleBox" class="note" hidden>
+    <p>いまは見本の5語です。</p>
+    <button id="csvBtn1">自分の単語を入れる</button>
+  </section>
+  <section id="backupBox" class="note" hidden>
+    <p>記録の控えを取っておきましょう。</p>
+    <button id="exportBtn1">控えを保存する</button>
+  </section>
+
+  <section id="progress">
+    <h2>全部で<span id="nAll"></span>語</h2>
+    <div class="meter" aria-hidden="true"><i id="mDone"></i><i id="mNow"></i></div>
+    <dl class="legend">
+      <div><dt><i class="dot done"></i>覚えた</dt><dd id="nDone"></dd></div>
+      <div><dt><i class="dot now"></i>練習中</dt><dd id="nNow"></dd></div>
+      <div><dt><i class="dot"></i>まだ</dt><dd id="nYet"></dd></div>
+    </dl>
+  </section>
+
+  <nav>
+    <button id="toWords">単語の一覧</button>
+    <button id="toSettings">設定とデータ</button>
+  </nav>
 </main>
 
 <main id="study" hidden>
-  <div class="bar"><button id="quit">← 終わる</button><span id="left"></span></div>
-  <div id="card">
-    <div id="cat" class="small"></div>
-    <div id="term" lang="en"></div>
-    <button id="speak" aria-label="発音を聞く">🔊</button>
-    <div id="back" hidden>
-      <div id="meaning"></div>
-      <div id="cue" lang="en"></div>
-      <div id="notes"></div>
+  <header class="bar">
+    <button id="quit" class="quiet">やめる</button>
+    <div id="track" role="progressbar" aria-label="進み具合" aria-valuemin="0"><i></i></div>
+    <span id="left"></span>
+    <button id="undo" class="quiet">戻す</button>
+  </header>
+  <article id="card">
+    <div id="front">
+      <div><p id="cat" class="sub"></p><h1 id="term" lang="en"></h1></div>
+      <button id="speak" class="speaker" aria-label="単語の発音を聞く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12"/></svg></button>
     </div>
-  </div>
-  <button id="flip" class="main">めくる</button>
-  <div id="grades" hidden>
-    <button data-g="0">もう一回<small></small></button>
-    <button data-g="1">難しい<small></small></button>
-    <button data-g="2">できた<small></small></button>
-    <button data-g="3">簡単<small></small></button>
-  </div>
+    <div id="answer">
+      <div id="back">
+        <p id="meaning"></p>
+        <div id="uses"></div>
+        <div id="usage"></div>
+        <p id="notes" class="sub"></p>
+      </div>
+      <div id="sheet"></div>
+    </div>
+  </article>
+  <footer id="actions">
+    <button id="flip" class="main">めくる</button>
+    <div id="grades" hidden>
+      <button data-g="0">もう一回<small></small></button>
+      <button data-g="1">難しい<small></small></button>
+      <button data-g="2">できた<small></small></button>
+      <button data-g="3">簡単<small></small></button>
+    </div>
+  </footer>
 </main>
 
+<main id="done" class="page" hidden>
+  <h1>今日の分は終わり</h1>
+  <p id="doneText"></p>
+  <section id="weakBox"><h2>「もう一回」にした単語</h2><ul id="weak"></ul></section>
+  <button id="doneHome" class="main">ホームに戻る</button>
+  <button id="doneMore" hidden></button>
+  <button id="doneUndo" class="quiet">最後の1枚に戻る</button>
+</main>
+
+<main id="words" class="page" hidden>
+  <header class="bar"><button class="quiet goHome">戻る</button><h1>単語の一覧</h1></header>
+  <input type="search" id="search" placeholder="英語か日本語でさがす" aria-label="単語をさがす" autocomplete="off" autocapitalize="off">
+  <p id="found" class="sub" role="status"></p>
+  <div id="list"></div>
+</main>
+
+<main id="settings" class="page" hidden>
+  <header class="bar"><button class="quiet goHome">戻る</button><h1>設定とデータ</h1></header>
+  <p id="msg2" role="status"></p>
+  <section>
+    <h2>学習</h2>
+    <label class="set">1日に出す新しい単語
+      <select id="perDay"><option value="5">5語</option><option value="10">10語</option><option value="15">15語</option><option value="20">20語</option><option value="30">30語</option></select></label>
+    <p id="pace" class="sub"></p>
+    <label class="set" id="autoRow">めくったら読み上げる <input type="checkbox" id="auto"></label>
+  </section>
+  <section>
+    <h2>単語を入れる</h2>
+    <button id="csvBtn">単語のファイルを選ぶ</button>
+    <p class="sub">CSV形式の表を選びます。学習記録は残ります。</p>
+  </section>
+  <section>
+    <h2>記録の控え</h2>
+    <button id="exportBtn">控えを保存する</button>
+    <p id="lastBackup" class="sub"></p>
+    <button id="importBtn">控えから戻す</button>
+    <button id="restoreBtn" hidden>読み込む前に戻す</button>
+  </section>
+  <p id="offline" class="sub"></p>
+</main>
+
+<input type="file" id="csvFile" aria-label="単語のファイル" hidden>
+<input type="file" id="jsonFile" aria-label="控えのファイル" hidden>
 <dialog id="dlg">
   <p id="dlgText"></p>
-  <div class="row"><button id="dlgNo">やめる</button><button id="dlgYes" class="main">読み込む</button></div>
+  <div class="row"><button id="dlgNo">やめる</button><button id="dlgYes" class="main"></button></div>
 </dialog>
 <script src="app.js"></script>
 </body>
